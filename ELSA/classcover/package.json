@@ -1,0 +1,10 @@
+{
+  "name": "classcover",
+  "version": "1.0.0",
+  "description": "Zero-dependency vanilla-JS substitute faculty arrangement planner and fairness tracker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

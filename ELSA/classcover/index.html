@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:;" />
+  <title>ClassCover — Fair Substitute Arrangement Planner</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Cpath d='M8 10h16M8 16h10M8 22h14' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div>
+        <h1>ClassCover</h1>
+        <p id="institution-subtitle" class="subtitle">Loading institution...</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-reset-demo" class="btn btn-secondary">Reset demo data</button>
+      </div>
+    </div>
+    <div id="storage-banner" class="banner banner-warn" role="status" hidden></div>
+  </header>
+
+  <nav class="tabs-bar" aria-label="ClassCover sections">
+    <div role="tablist" class="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tab-arrange" aria-selected="true" aria-controls="panel-arrange" tabindex="0">Arrange</button>
+      <button type="button" role="tab" id="tab-fairness" aria-selected="false" aria-controls="panel-fairness" tabindex="-1">Fairness</button>
+      <button type="button" role="tab" id="tab-data" aria-selected="false" aria-controls="panel-data" tabindex="-1">Data</button>
+      <button type="button" role="tab" id="tab-impact" aria-selected="false" aria-controls="panel-impact" tabindex="-1">Impact</button>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container">
+    <section id="panel-arrange" role="tabpanel" aria-labelledby="tab-arrange" class="panel">
+      <div class="controls-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2>1. Date &amp; Absentees</h2>
+            <button type="button" id="btn-demo-scenario" class="btn btn-secondary">Load demo scenario</button>
+          </div>
+          <div class="field-row">
+            <label for="arrange-date">Arrangement date</label>
+            <input type="date" id="arrange-date" />
+          </div>
+          <div class="field-row">
+            <label for="faculty-search">Filter faculty</label>
+            <input type="search" id="faculty-search" placeholder="Search name or dept..." autocomplete="off" />
+          </div>
+          <div id="absentee-list" class="absentee-list" role="group" aria-label="Select absent faculty"></div>
+        </div>
+
+        <div class="card plan-card">
+          <div class="card-head">
+            <h2>2. Substitute Arrangement</h2>
+            <label class="inline-check">
+              <input type="checkbox" id="approve-over-cap" />
+              <span>Approve over-cap override</span>
+            </label>
+          </div>
+
+          <div id="plan-summary" class="summary-bar" aria-live="polite"></div>
+          <div id="plan-messages" class="messages-stack" aria-live="polite"></div>
+
+          <div class="print-only print-header">
+            <h2 id="print-institution"></h2>
+            <p id="print-meta"></p>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table" id="plan-table">
+              <thead>
+                <tr>
+                  <th scope="col">Period</th>
+                  <th scope="col">Class</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Absent</th>
+                  <th scope="col">Substitute</th>
+                  <th scope="col">Why</th>
+                </tr>
+              </thead>
+              <tbody id="plan-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="plan-empty" class="empty-state" hidden>
+            Select one or more absent faculty on a working day to generate a conflict-free arrangement.
+          </div>
+
+          <div class="print-only print-footer">
+            <p>Prepared via ClassCover &mdash; Verified conflict-free</p>
+            <p class="sig-line">HOD Signature: ________________________</p>
+          </div>
+
+          <div class="actions-bar">
+            <button type="button" id="btn-copy-notice" class="btn btn-secondary">Copy for WhatsApp</button>
+            <button type="button" id="btn-print-notice" class="btn btn-secondary">Print notice</button>
+            <button type="button" id="btn-confirm-plan" class="btn btn-primary">Confirm &amp; update ledger</button>
+            <button type="button" id="btn-undo-confirm" class="btn btn-secondary">Undo last confirm</button>
+          </div>
+          <div id="action-feedback" class="banner banner-info" role="status" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-fairness" role="tabpanel" aria-labelledby="tab-fairness" class="panel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Monthly Substitution Fairness</h2>
+          <div class="field-inline">
+            <label for="fairness-month">Month</label>
+            <input type="month" id="fairness-month" />
+          </div>
+        </div>
+        <p id="fairness-summary" class="muted"></p>
+        <div id="fairness-bars" class="bars-list"></div>
+      </div>
+    </section>
+
+    <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" class="panel" hidden>
+      <div class="data-grid">
+        <div class="card">
+          <h2>Import CSV Data</h2>
+          <p class="muted">Import validates every row before applying. Broken files are never partially imported.</p>
+          <div class="import-block">
+            <label for="csv-faculty">Faculty CSV (id, name, dept, subjects, labQualified)</label>
+            <div class="import-actions">
+              <input type="file" id="csv-faculty" accept=".csv,text/csv" />
+              <button type="button" id="btn-tpl-faculty" class="btn btn-secondary">Download template</button>
+            </div>
+          </div>
+          <div class="import-block">
+            <label for="csv-timetable">Timetable CSV (day, period, facultyId, classId, subject, type)</label>
+            <div class="import-actions">
+              <input type="file" id="csv-timetable" accept=".csv,text/csv" />
+              <button type="button" id="btn-tpl-timetable" class="btn btn-secondary">Download template</button>
+            </div>
+          </div>
+          <div id="import-status" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <h2>Rules &amp; Weights</h2>
+          <form id="config-form" class="config-form">
+            <div class="field-row">
+              <label for="cfg-institution">Institution name</label>
+              <input type="text" id="cfg-institution" required />
+            </div>
+            <div class="weights-grid">
+              <div class="field-row">
+                <label for="cfg-cap">Daily cap</label>
+                <input type="number" id="cfg-cap" min="1" max="10" required />
+              </div>
+              <div class="field-row">
+                <label for="cfg-w-fairness">Weight: Fairness</label>
+                <input type="number" id="cfg-w-fairness" min="0" max="100" required />
+              </div>
+              <div class="field-row">
+                <label for="cfg-w-dept">Weight: Same dept</label>
+                <input type="number" id="cfg-w-dept" min="0" max="100" required />
+              </div>
+              <div class="field-row">
+                <label for="cfg-w-subject">Weight: Subject</label>
+                <input type="number" id="cfg-w-subject" min="0" max="100" required />
+              </div>
+              <div class="field-row">
+                <label for="cfg-w-load">Weight: Daily load</label>
+                <input type="number" id="cfg-w-load" min="0" max="100" required />
+              </div>
+            </div>
+            <label class="inline-check">
+              <input type="checkbox" id="cfg-lab-req" />
+              <span>Require lab-qualified substitute for lab slots</span>
+            </label>
+            <button type="submit" class="btn btn-primary">Save configuration</button>
+            <div id="config-status" role="status" aria-live="polite"></div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card timetable-card">
+        <div class="card-head">
+          <h2>Master Timetable (Read-only)</h2>
+          <div class="field-inline">
+            <label for="tt-day-filter">Day</label>
+            <select id="tt-day-filter"></select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="timetable-grid"></table>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-impact" role="tabpanel" aria-labelledby="tab-impact" class="panel" hidden>
+      <div class="card">
+        <h2>Measured Impact &amp; Verification</h2>
+        <div class="field-row baseline-row">
+          <label for="manual-baseline">Your manual baseline (minutes per arrangement)</label>
+          <input type="number" id="manual-baseline" min="1" max="180" step="0.5" placeholder="Time one real manual arrangement" />
+        </div>
+        <div id="impact-metrics" class="metrics-grid"></div>
+        <div class="sim-controls">
+          <button type="button" id="btn-run-sim" class="btn btn-secondary">Re-run 20-day fairness simulation</button>
+          <span id="sim-meta" class="muted"></span>
+        </div>
+        <div id="impact-sim-bars" class="sim-compare"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./src/ui.js"></script>
+</body>
+</html>
